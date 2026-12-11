@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Chat test</title>
+</head>
+<body>
+<h3>Temporary WebSocket test page</h3>
+<input id="room" value="java-room" placeholder="room id">
+<input id="sender" value="Badal" placeholder="your name">
+<button id="join">Join</button>
+<br><br>
+<input id="content" placeholder="message">
+<button id="send">Send</button>
+<pre id="log"></pre>
+
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+<script>
+    const $ = id => document.getElementById(id);
+    const log = text => $('log').textContent += text + '\n';
+    let client, room;
+
+    $('join').onclick = () => {
+        if (client) client.deactivate();
+        room = $('room').value;
+        client = new StompJs.Client({brokerURL: `ws://${location.host}/chat`});
+        client.onConnect = () => {
+            client.subscribe(`/topic/rooms/${room}`, m => log(m.body));
+            client.subscribe('/user/queue/errors', m => log('ERROR ' + m.body));
+            log('Connected to ' + room);
+        };
+        client.activate();
+    };
+
+    $('send').onclick = () => {
+        if (!client || !client.connected) return log('Join a room first');
+        client.publish({
+            destination: `/app/rooms/${room}/send`,
+            body: JSON.stringify({sender: $('sender').value, content: $('content').value})
+        });
+        $('content').value = '';
+    };
+</script>
+</body>
+</html>
